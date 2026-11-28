@@ -109,31 +109,27 @@
             border: 1px dashed #cbd5e1;
             border-radius: 12px;
         }
-
-        @media print {
-  html, body {
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-  body > *:not(#receipt-modal) {
+@media print {
+  .no-print,
+  .modal-backdrop,
+  .modal-header,
+  .modal-footer,
+  button {
     display: none !important;
   }
-  #receipt-modal {
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+  #receipt-modal,
+  #receipt-modal.active {
     display: block !important;
     position: static !important;
-    inset: auto !important;
     background: #ffffff !important;
     padding: 0 !important;
     margin: 0 !important;
-  }
-  #receipt-modal .modal-backdrop,
-  #receipt-modal .modal-header,
-  #receipt-modal .modal-footer,
-  .no-print {
-    display: none !important;
+    box-shadow: none !important;
   }
   #receipt-modal .modal-card {
     box-shadow: none !important;
@@ -157,7 +153,7 @@
     background: #ffffff !important;
     z-index: 99999 !important;
   }
-}        }
+ }
 
         .no-scrollbar::-webkit-scrollbar {
             display: none;
