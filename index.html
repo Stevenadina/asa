@@ -110,6 +110,10 @@
             border-radius: 12px;
         }
 @media print {
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
   body * {
     visibility: hidden !important;
   }
@@ -135,9 +139,9 @@
     margin: 0 !important;
     background: #ffffff !important;
     border: none !important;
+    box-shadow: none !important;
   }
 }
-
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
