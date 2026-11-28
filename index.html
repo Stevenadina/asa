@@ -1055,11 +1055,15 @@
                 </div>
                 <div>
                     <label for="prod-form-umum" class="block text-xs font-bold text-slate-700 mb-1">Harga Umum</label>
-                    <input type="number" id="prod-form-umum" value="0" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                    <input type="number" id="prod-form-umum" value="0" oninput="if(document.getElementById('prod-form-same-umum')?.checked) toggleSameAsUmumPrice()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
                 </div>
                 <div>
-                    <label for="prod-form-agen" class="block text-xs font-bold text-slate-700 mb-1">Harga Reseller</label>
+                    <label for="prod-form-agen" class="block text-xs font-bold text-slate-700 mb-1">Harga Agen</label>
                     <input type="number" id="prod-form-agen" value="0" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                    <label for="prod-form-same-umum" class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer select-none">
+                        <input type="checkbox" id="prod-form-same-umum" onchange="toggleSameAsUmumPrice()" class="rounded border-slate-300 text-slate-900 focus:ring-0">
+                        <span>Samakan dengan Umum</span>
+                    </label>
                 </div>
             </div>
             <button type="button" onclick="saveProductForm()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold">
@@ -2882,6 +2886,11 @@
                 document.getElementById('prod-form-cost').value = p.cost || 0;
                 document.getElementById('prod-form-umum').value = p.priceUmum || 0;
                 document.getElementById('prod-form-agen').value = p.priceAgen || 0;
+                const sameCb = document.getElementById('prod-form-same-umum');
+                if (sameCb) {
+                    sameCb.checked = Number(p.priceAgen || 0) === Number(p.priceUmum || 0);
+                    toggleSameAsUmumPrice();
+                }
             } else {
                 document.getElementById('prod-form-title').textContent = 'Tambah Produk';
                 document.getElementById('prod-form-id').value = '';
@@ -2891,8 +2900,29 @@
                 document.getElementById('prod-form-cost').value = 0;
                 document.getElementById('prod-form-umum').value = 0;
                 document.getElementById('prod-form-agen').value = 0;
+                const sameCb = document.getElementById('prod-form-same-umum');
+                if (sameCb) {
+                    sameCb.checked = false;
+                    toggleSameAsUmumPrice();
+                }
             }
             openModal('product-form-modal');
+        }
+
+        function toggleSameAsUmumPrice() {
+            const cb = document.getElementById('prod-form-same-umum');
+            const umumInput = document.getElementById('prod-form-umum');
+            const agenInput = document.getElementById('prod-form-agen');
+            if (!cb || !umumInput || !agenInput) return;
+
+            if (cb.checked) {
+                agenInput.value = umumInput.value;
+                agenInput.readOnly = true;
+                agenInput.classList.add('bg-slate-100', 'text-slate-500');
+            } else {
+                agenInput.readOnly = false;
+                agenInput.classList.remove('bg-slate-100', 'text-slate-500');
+            }
         }
 
         function saveProductForm() {
