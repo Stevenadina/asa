@@ -113,23 +113,31 @@
   * {
     box-shadow: none !important;
     text-shadow: none !important;
+    background-image: none !important;
   }
   body * {
     visibility: hidden !important;
   }
-  #receipt-modal,
-  #receipt-modal *,
   #receipt-print-sheet,
   #receipt-print-sheet * {
     visibility: visible !important;
   }
+  .modal-backdrop,
+  .modal-overlay,
+  .toast,
+  [class*="toast"],
+  [class*="backdrop"],
+  [class*="overlay"],
   .no-print,
   .modal-header,
   .modal-footer,
   button {
     display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
   }
   #receipt-print-sheet {
+    display: block !important;
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
@@ -139,7 +147,6 @@
     margin: 0 !important;
     background: #ffffff !important;
     border: none !important;
-    box-shadow: none !important;
   }
 }
         .no-scrollbar::-webkit-scrollbar {
