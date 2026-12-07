@@ -1884,6 +1884,15 @@
 
             <div id="receipt-print-sheet"></div>
 
+            <div class="no-print grid grid-cols-2 gap-2">
+                <button type="button" onclick="reviseReceiptTransaction()" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-xs font-bold text-amber-900">
+                    Revisi Pesanan
+                </button>
+                <button type="button" onclick="deleteActiveReceiptTransaction()" class="py-2.5 px-3 rounded-xl bg-red-50 hover:bg-red-100 border border-red-300 text-xs font-bold text-red-700">
+                    Hapus Pesanan Ini
+                </button>
+            </div>
+
             <div class="no-print p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-extrabold text-emerald-800">Invoice Gambar WhatsApp</span>
@@ -3372,7 +3381,7 @@
             }
 
             cartItems.push({
-                id: 'cust_' + Date.now(), productId: 'custom', name: name + ' (Custom)',
+                id: 'cust_' + Date.now(), productId: 'custom', name: name,
                 unitLabel: '/pcs', unitPriceDisplay: price, qty, subtotal: price * qty,
                 totalCost: costUnit * qty, note, workflowMode: 'Kerjakan Sendiri',
                 workPlace: 'Workshop', eta: '', isCustom: true
@@ -5170,7 +5179,8 @@
                     <td class="py-2.5 px-3 text-xs">${escapeHtml(t.paymentMethod)} (${escapeHtml(t.workStatusLabel || 'LUNAS')})</td>
                     <td class="py-2.5 px-3 font-bold">${formatRupiah(t.total)}</td>
                     <td class="py-2.5 px-3">
-                        <button type="button" onclick="openReportReceipt('${escapeHtml(t.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">Struk</button>
+                        <button type="button" onclick="openReportReceipt('${escapeHtml(t.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 mr-1">Struk</button>
+                                <button type="button" onclick="deleteTransactionById('${escapeHtml(t.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-bold text-red-600">Hapus</button>
                     </td>
                 </tr>
             `).join('');
@@ -6576,6 +6586,148 @@
             return `${d} ${MONTH_NAMES_ID[Number(m) - 1] || m} ${y}`;
         }
 
+        function recalculateCustomersFromTransactions() {
+            (state.customers || []).forEach(c => {
+                const custTrx = state.transactions.filter(
+                    t => String(t.customer || '').trim().toLowerCase() === String(c.name || '').trim().toLowerCase()
+                );
+                c.orderCount = custTrx.length;
+                c.totalSpent = custTrx.reduce((sum, t) => sum + (Number(t.paidNow ?? t.total) || 0), 0);
+                c.history = custTrx.slice(0, 20).map(t => ({
+                    trxId: t.id,
+                    status: getPayStatusLabel(t),
+                    amount: Number(t.paidNow ?? t.total) || 0
+                }));
+            });
+        }
+
+        function deleteTransactionById(trxId, skipConfirm = false) {
+            const idx = state.transactions.findIndex(t => t.id === trxId);
+            if (idx < 0) return false;
+
+            const trx = state.transactions[idx];
+            if (!skipConfirm) {
+                const ok = window.confirm(`Hapus transaksi ${trx.id} (${trx.customer || '-'} • ${formatRupiah(trx.total)})? Laporan akan diperbarui otomatis.`);
+                if (!ok) return false;
+            }
+
+            state.transactions.splice(idx, 1);
+            if (activeReceiptTrx && activeReceiptTrx.id === trxId) {
+                activeReceiptTrx = null;
+                closeModal('receipt-modal');
+            }
+
+            recalculateCustomersFromTransactions();
+            saveState();
+            syncAllDatalists();
+            if (typeof enqueueRemoteOp === 'function') {
+                enqueueRemoteOp('delete', `transactions/${trxId}`, null);
+            }
+
+            renderReports();
+            renderAdminPosQuickPanel();
+            renderStatusTab();
+            renderReminderBar();
+            renderCustomerQuickPick();
+            if (activeRole === 'admin') {
+                renderPengerjaanTab();
+                renderCustomerDatabase();
+            }
+            if (document.getElementById('today-history-modal')?.classList.contains('active')) {
+                openTodayHistoryModal();
+            }
+
+            showToast(`Transaksi ${trxId} dihapus & laporan diperbarui`, 'success');
+            return true;
+        }
+
+        function deleteActiveReceiptTransaction() {
+            if (!activeReceiptTrx || !activeReceiptTrx.id) return;
+            if (activeReceiptTrx.id === 'INV-TEST-001') {
+                closeModal('receipt-modal');
+                showToast('Struk uji coba ditutup', 'info');
+                return;
+            }
+            deleteTransactionById(activeReceiptTrx.id, false);
+        }
+
+        function reviseReceiptTransaction() {
+            if (!activeReceiptTrx) return;
+            const trx = activeReceiptTrx;
+            const isSavedTrx = state.transactions.some(t => t.id === trx.id);
+
+            const ok = window.confirm(
+                isSavedTrx
+                    ? `Pindahkan item nota ${trx.id} ke keranjang untuk direvisi? Nota lama akan dihapus agar tidak double di laporan.`
+                    : 'Muat item dari struk ini ke keranjang untuk diubah?'
+            );
+            if (!ok) return;
+
+            cartItems = (trx.items || []).map((it, i) => ({
+                ...it,
+                id: (it.id || 'rev') + '_' + Date.now() + '_' + i
+            }));
+
+            const custEl = document.getElementById('cart-customer');
+            const phoneEl = document.getElementById('cart-customer-phone');
+            const fileEl = document.getElementById('cart-file-name');
+            const tierEl = document.getElementById('cart-price-tier');
+
+            if (custEl) custEl.value = trx.customer && trx.customer !== '-' ? trx.customer : '';
+            if (phoneEl) phoneEl.value = trx.customerPhone || '';
+            if (fileEl) fileEl.value = trx.fileName || '';
+            if (tierEl) tierEl.value = trx.tier === 'Reseller' ? 'agen' : 'umum';
+
+            if (isSavedTrx) {
+                deleteTransactionById(trx.id, true);
+            } else {
+                closeModal('receipt-modal');
+            }
+
+            switchAdminTab('pos');
+            renderCart();
+            renderCustomerQuickPick();
+            showToast('Data dimuat ke keranjang. Silakan revisi lalu cetak ulang struk.', 'info');
+        }
+
+        function drawReportSummaryChart(doc, m) {
+            const items = [
+                { label: 'Omzet Penjualan', val: Math.max(0, m.omzet), color: [0.12, 0.16, 0.23] },
+                { label: 'Laba Kotor', val: Math.max(0, m.labaKotor), color: [0.15, 0.39, 0.92] },
+                { label: 'Total Pengeluaran', val: Math.max(0, m.totalExp), color: [0.86, 0.15, 0.15] },
+                { label: 'Laba Bersih', val: Math.max(0, m.labaBersih), color: [0.06, 0.65, 0.45] },
+                { label: 'Piutang Belum Lunas', val: Math.max(0, m.piutang), color: [0.92, 0.45, 0.08] }
+            ];
+
+            const chartH = 122;
+            doc.ensure(chartH + 10);
+
+            const x0 = doc.M;
+            const y0 = doc.y;
+            const boxW = doc.W - 2 * doc.M;
+
+            doc.rect(x0, y0, boxW, chartH, { fill: [0.985, 0.99, 0.995], stroke: [0.82, 0.85, 0.89], lw: 0.6 });
+            doc.text('GRAFIK RINGKASAN KEUANGAN PERIODE', x0 + 12, y0 + 15, { size: 8.5, bold: true, color: [0.15, 0.2, 0.28] });
+
+            const maxVal = Math.max(...items.map(it => it.val), 1);
+            const labelColW = 135;
+            const valColW = 115;
+            const barAreaX = x0 + 12 + labelColW;
+            const barMaxW = boxW - 24 - labelColW - valColW;
+
+            let rowY = y0 + 26;
+            items.forEach(it => {
+                const barW = Math.max(2, (it.val / maxVal) * barMaxW);
+                doc.text(it.label, x0 + 12, rowY + 10, { size: 8, color: [0.2, 0.25, 0.33] });
+                doc.rect(barAreaX, rowY + 2, barMaxW, 10, { fill: [0.91, 0.93, 0.96] });
+                doc.rect(barAreaX, rowY + 2, barW, 10, { fill: it.color });
+                doc.text(formatRupiah(it.val), x0 + boxW - 12, rowY + 10, { size: 8, bold: true, align: 'right', color: it.color });
+                rowY += 18;
+            });
+
+            doc.y = y0 + chartH + 8;
+        }
+
         function downloadReportPdf() {
             try {
                 const from = document.getElementById('pdf-from')?.value;
@@ -6644,6 +6796,14 @@
                     ],
                     { size: 8.5 }
                 );
+
+                drawReportSummaryChart(doc, {
+                    omzet,
+                    labaKotor,
+                    totalExp,
+                    labaBersih,
+                    piutang
+                });
 
                 /* B. Transaksi customer */
                 doc.heading('B. RINCIAN TRANSAKSI CUSTOMER');
@@ -6800,7 +6960,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js').catch((err) => {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
                     console.warn('ServiceWorker registration failed:', err);
                 });
             });
