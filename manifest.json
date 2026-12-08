@@ -1,18 +1,22 @@
 {
-  "name": "Aplikasi Kasir & Manajemen Produksi",
-  "short_name": "Kasir POS",
+  "name": "ASA Digital Printing & Souvenir POS",
+  "short_name": "ASA POS",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "orientation": "any",
+  "description": "Aplikasi Kasir & Manajemen Produksi Percetakan (Digital Printing, Offset, Cutting Stiker & Souvenir)",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3144/3144456.png",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
 }
