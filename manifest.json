@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "description": "Aplikasi Kasir & Manajemen Produksi Percetakan (Digital Printing, Offset, Cutting Stiker & Souvenir)",
+  "description": "Aplikasi Kasir & Manajemen Produksi Percetakan",
   "icons": [
     {
       "src": "./icon-192.png",
