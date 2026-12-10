@@ -1951,6 +1951,9 @@
         if (!root || typeof root !== 'object') { setSyncIndicator('live', 'Realtime'); return; }
         isApplyingRemote = true;
         let changed = false;
+        if (root.transactions && Array.isArray(state.deletedTransactionIds) && state.deletedTransactionIds.length) {
+          state.deletedTransactionIds.forEach(did => { if (root.transactions[did]) delete root.transactions[did]; });
+        }
         if (mergeById(state.transactions, root.transactions, 'dateIso')) changed = true;
         if (mergeById(state.capitals, root.capitals, 'date')) changed = true;
         if (mergeById(state.expenses, root.expenses, 'date')) changed = true;
@@ -2889,6 +2892,7 @@
               </select>` : ''}
               <button type="button" onclick="reopenTransactionById('${escapeHtml(t.id)}')" class="px-2.5 py-1 rounded-xl bg-slate-900 text-white text-[11px] font-bold">Struk</button>
               <button type="button" onclick="openWaCompose('${escapeHtml(t.id)}')" class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">Kirim WA</button>
+              <button type="button" onclick="deleteTransactionById('${escapeHtml(t.id)}')" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold">Hapus</button>
             </div>
           </div>`;
       }).join('');
@@ -2917,6 +2921,7 @@
                 ${Number(t.remainingDue||0)>0 ? `<button type="button" onclick="markOrderPickedUpAndPayRemaining('${escapeHtml(t.id)}')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Lunasi</button>` : ''}
                 <button type="button" onclick="openWaCompose('${escapeHtml(t.id)}')" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[10px] font-bold">WA</button>
                 <button type="button" onclick="reopenTransactionById('${escapeHtml(t.id)}')" class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-bold">Nota</button>
+                <button type="button" onclick="deleteTransactionById('${escapeHtml(t.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button>
               </div>
             </td>
           </tr>`;
@@ -2988,6 +2993,16 @@
       document.getElementById('db-cust-name').value = ''; document.getElementById('db-cust-phone').value = '';
       saveState(); syncAllDatalists(); renderCustomerDatabase(); showToast('Customer disimpan', 'success');
     }
+    function deleteCustomerById(id) {
+      const c = state.customers.find(x => x.id === id);
+      if (!c) return;
+      showInPageConfirm('Hapus Pelanggan', `Hapus data pelanggan "${c.name}" secara permanen?`, () => {
+        state.customers = state.customers.filter(x => x.id !== id);
+        saveState(); syncAllDatalists(); enqueueRemoteOp('delete', `customers/${id}`, null);
+        renderCustomerDatabase(); renderCustomerQuickPick();
+        showToast(`Pelanggan ${c.name} dihapus permanen`, 'success');
+      });
+    }
     function renderCustomerDatabase() {
       const tbody = document.getElementById('customer-db-tbody'); if (!tbody) return;
       const q = (document.getElementById('cust-db-search')?.value || '').toLowerCase().trim();
@@ -2997,7 +3012,7 @@
       else if (sort === 'spent_desc') list.sort((a,b) => (b.totalSpent||0) - (a.totalSpent||0));
       else list.sort((a,b) => a.name.localeCompare(b.name));
       if (!list.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada customer.</td></tr>`; return; }
-      tbody.innerHTML = list.map(c => `<tr><td class="py-2.5 px-3"><strong>${escapeHtml(c.name)}</strong> <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${escapeHtml(c.tier)}</span></td><td class="py-2.5 px-3">${escapeHtml(c.phone||'-')}</td><td class="py-2.5 px-3 font-bold text-sky-700">${c.orderCount||0}x</td><td class="py-2.5 px-3 font-bold">${formatRupiah(c.totalSpent||0)}</td><td class="py-2.5 px-3 text-slate-500">-</td></tr>`).join('');
+      tbody.innerHTML = list.map(c => `<tr><td class="py-2.5 px-3"><strong>${escapeHtml(c.name)}</strong> <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${escapeHtml(c.tier)}</span></td><td class="py-2.5 px-3">${escapeHtml(c.phone||'-')}</td><td class="py-2.5 px-3 font-bold text-sky-700">${c.orderCount||0}x</td><td class="py-2.5 px-3 font-bold">${formatRupiah(c.totalSpent||0)}</td><td class="py-2.5 px-3 text-right"><button type="button" onclick="deleteCustomerById('${escapeHtml(c.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold">Hapus</button></td></tr>`).join('');
     }
 
     /* =====================================================================
@@ -3254,21 +3269,25 @@
     }
 
     function deleteTransactionById(id, skipConfirm = false) {
-      const idx = state.transactions.findIndex(t => t.id === id);
-      if (idx < 0) return;
-      const trx = state.transactions[idx];
+      const trx = state.transactions.find(t => t.id === id);
+      if (!trx) return;
       const execDelete = () => {
-        state.transactions.splice(idx, 1);
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        state.deletedTransactionIds = [...new Set([...(state.deletedTransactionIds || []), id])].slice(-200);
         if (activeReceiptTrx?.id === id) { activeReceiptTrx = null; closeModal('receipt-modal'); }
-        saveState(); enqueueRemoteOp('delete', `transactions/${id}`, null);
+        saveState();
+        enqueueRemoteOp('delete', `transactions/${id}`, null);
+        if (syncCfg.enabled && syncCfg.databaseURL) flushRemoteQueue();
+        renderNavigation(); renderReminderBar();
         if (currentPage === 'reports') renderReports();
         if (currentPage === 'dashboard') renderDashboardPage();
         if (currentPage === 'pengerjaan') renderPengerjaanTab();
         if (currentPage === 'status') renderStatusTab();
-        showToast(`Nota ${id} dihapus`, 'success');
+        if (currentPage === 'finance') renderFinance();
+        showToast(`Nota ${id} dihapus permanen`, 'success');
       };
       if (skipConfirm) execDelete();
-      else showInPageConfirm('Hapus Nota Transaksi', `Hapus nota ${trx.id} (${trx.customer} • ${formatRupiah(trx.total)})? Laporan akan langsung disesuaikan.`, execDelete);
+      else showInPageConfirm('Hapus Nota Permanen', `Hapus nota ${trx.id} (${trx.customer} • ${formatRupiah(trx.total)}) secara permanen? Data tidak akan tersimpan lagi.`, execDelete);
     }
     function deleteActiveReceiptTransaction() {
       if (!activeReceiptTrx) return;
