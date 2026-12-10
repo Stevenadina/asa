@@ -896,11 +896,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-1">Dari Tanggal</label>
-                <input type="date" id="pdf-from" onchange="updatePdfRangeSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+                <input type="date" id="pdf-from" onchange="onPdfDateRangeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-1">Sampai Tanggal</label>
-                <input type="date" id="pdf-to" onchange="updatePdfRangeSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+                <input type="date" id="pdf-to" onchange="onPdfDateRangeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-1">TTD Bendahara</label>
@@ -922,16 +922,33 @@
             </div>
           </div>
 
-          <!-- Filter Bulan Rekap di Layar -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">Rekapitulasi Bulanan di Layar</h3>
-              <p class="text-xs text-slate-500">Ringkasan akurat antara Nilai Order, Kas Masuk, Piutang DP, HPP, dan Laba Bersih.</p>
+          <!-- Filter Bulan & Tanggal Realtime Rekap di Layar (Sinkron dengan Rentang Export) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm font-bold text-slate-900">Rekapitulasi Bulanan di Layar</h3>
+                  <span id="report-realtime-clock" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">Realtime</span>
+                  <span id="rep-active-period-label" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold">Periode Aktif</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Ringkasan akurat antara Nilai Order, Kas Masuk, Piutang DP, HPP, dan Laba Bersih (sinkron dengan Dari/Sampai Tanggal).</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="setPdfRangePreset('hari_ini')" class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold">Hari Ini (Realtime)</button>
+                <select id="report-month-select" onchange="onReportPeriodChange()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"></select>
+                <select id="report-year-select" onchange="onReportPeriodChange()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"></select>
+                <input type="month" id="report-month" onchange="onMonthInputChange()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white" />
+              </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="report-month-select" onchange="onReportPeriodChange()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"></select>
-              <select id="report-year-select" onchange="onReportPeriodChange()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"></select>
-              <input type="month" id="report-month" onchange="onMonthInputChange()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Dari Tanggal (Layar)</label>
+                <input type="date" id="rep-screen-from" onchange="onScreenDateRangeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Sampai Tanggal (Layar)</label>
+                <input type="date" id="rep-screen-to" onchange="onScreenDateRangeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white" />
+              </div>
             </div>
           </div>
 
@@ -994,11 +1011,49 @@
                     <th class="py-3 px-3">Metode &amp; Status</th>
                     <th class="py-3 px-3 text-right">Tagihan</th>
                     <th class="py-3 px-3 text-right">Terbayar</th>
+                    <th class="py-3 px-3 text-right">Modal</th>
+                    <th class="py-3 px-3 text-right">Keuntungan</th>
                     <th class="py-3 px-3 text-right">Sisa DP</th>
                     <th class="py-3 px-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="reports-trx-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Rincian Pengeluaran & Pemasukan per Item (Dari Data Transaksi & Pengeluaran Asli) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Rincian Pengeluaran &amp; Pemasukan Bulan Terpilih</h3>
+              <p class="text-xs text-slate-500">Menampilkan rincian modal, harga jual, dan keuntungan per item dari transaksi yang sudah ada, serta pengeluaran operasional.</p>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                  <tr>
+                    <th class="py-3 px-3">Invoice &amp; Tgl</th>
+                    <th class="py-3 px-3">Produk / Item</th>
+                    <th class="py-3 px-3 text-right">Modal (Keluar)</th>
+                    <th class="py-3 px-3 text-right">Jual (Masuk)</th>
+                    <th class="py-3 px-3 text-right">Keuntungan</th>
+                    <th class="py-3 px-3">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-item-profit-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-rose-50 text-rose-900 font-bold border-b border-rose-200">
+                  <tr>
+                    <th class="py-2.5 px-3">Tanggal</th>
+                    <th class="py-2.5 px-3">Kategori</th>
+                    <th class="py-2.5 px-3">Uraian Pengeluaran (Belanja / Rekanan / Gaji)</th>
+                    <th class="py-2.5 px-3 text-right">Nominal Keluar</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-exp-detail-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
@@ -2186,9 +2241,10 @@
     function updateClock() {
       const now = new Date();
       const txt = now.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' • ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      const hc = document.getElementById('header-clock'), lc = document.getElementById('login-realtime-clock');
+      const hc = document.getElementById('header-clock'), lc = document.getElementById('login-realtime-clock'), rc = document.getElementById('report-realtime-clock');
       if (hc) hc.textContent = txt;
       if (lc) lc.textContent = txt;
+      if (rc) rc.textContent = 'Realtime: ' + txt;
     }
 
     /* =====================================================================
@@ -3573,6 +3629,38 @@
     /* =====================================================================
        LAPORAN BULANAN, EXCEL (.XLS) & PDF GENERATOR YANG DIPERBAIKI RAPI
        ===================================================================== */
+    function getMonthRangeKeys(ym) {
+      const [yStr, mStr] = (ym || '').split('-');
+      const y = Number(yStr) || new Date().getFullYear();
+      const m = Number(mStr) || (new Date().getMonth() + 1);
+      const lastDay = new Date(y, m, 0).getDate();
+      const mm = String(m).padStart(2, '0');
+      return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(lastDay).padStart(2, '0')}` };
+    }
+    function syncMonthSelectorsFromDateKey(dateKey) {
+      if (!dateKey || dateKey.length < 7) return;
+      const ym = dateKey.slice(0, 7);
+      const [y, m] = ym.split('-');
+      const mS = document.getElementById('report-month-select');
+      const yS = document.getElementById('report-year-select');
+      const mI = document.getElementById('report-month');
+      if (yS && !Array.from(yS.options).some(o => o.value === y)) {
+        const opt = document.createElement('option');
+        opt.value = y; opt.textContent = y;
+        yS.appendChild(opt);
+      }
+      if (mS && m) mS.value = m;
+      if (yS && y) yS.value = y;
+      if (mI) mI.value = ym;
+    }
+    function syncAllDateInputs(fromKey, toKey) {
+      let f = fromKey, t = toKey;
+      if (f && t && f > t) t = f;
+      ['pdf-from', 'rep-screen-from'].forEach(id => { const el = document.getElementById(id); if (el && f) el.value = f; });
+      ['pdf-to', 'rep-screen-to'].forEach(id => { const el = document.getElementById(id); if (el && t) el.value = t; });
+      if (f) syncMonthSelectorsFromDateKey(f);
+      updatePdfRangeSummary();
+    }
     function initReportPeriodSelectors() {
       const mS = document.getElementById('report-month-select'), yS = document.getElementById('report-year-select'), mI = document.getElementById('report-month');
       if (!mS || !yS || !mI) return;
@@ -3581,17 +3669,39 @@
       const yrs = new Set([cy-1, cy, cy+1]);
       state.transactions.forEach(t => { if (t.dateIso) yrs.add(Number(t.dateIso.slice(0,4))); });
       yS.innerHTML = Array.from(yrs).sort((a,b)=>b-a).map(y => `<option value="${y}">${y}</option>`).join('');
-      const ym = mI.value || `${cy}-${cm}`;
+      const pdfFrom = document.getElementById('pdf-from')?.value;
+      const ym = (pdfFrom && pdfFrom.length >= 7) ? pdfFrom.slice(0, 7) : (mI.value || `${cy}-${cm}`);
       const [yy, mm] = ym.split('-');
       mS.value = mm; yS.value = yy; mI.value = `${yS.value}-${mS.value}`;
     }
     function onReportPeriodChange() {
-      document.getElementById('report-month').value = `${document.getElementById('report-year-select').value}-${document.getElementById('report-month-select').value}`;
+      const ym = `${document.getElementById('report-year-select').value}-${document.getElementById('report-month-select').value}`;
+      document.getElementById('report-month').value = ym;
+      const { from, to } = getMonthRangeKeys(ym);
+      syncAllDateInputs(from, to);
       renderReports();
     }
     function onMonthInputChange() {
-      const [y, m] = (document.getElementById('report-month').value || '').split('-');
-      if (y && m) { document.getElementById('report-year-select').value = y; document.getElementById('report-month-select').value = m; }
+      const ym = document.getElementById('report-month').value || '';
+      const [y, m] = ym.split('-');
+      if (y && m) {
+        document.getElementById('report-year-select').value = y;
+        document.getElementById('report-month-select').value = m;
+        const { from, to } = getMonthRangeKeys(ym);
+        syncAllDateInputs(from, to);
+      }
+      renderReports();
+    }
+    function onPdfDateRangeChange() {
+      const f = document.getElementById('pdf-from')?.value;
+      const t = document.getElementById('pdf-to')?.value || f;
+      syncAllDateInputs(f, t);
+      renderReports();
+    }
+    function onScreenDateRangeChange() {
+      const f = document.getElementById('rep-screen-from')?.value;
+      const t = document.getElementById('rep-screen-to')?.value || f;
+      syncAllDateInputs(f, t);
       renderReports();
     }
 
@@ -3605,9 +3715,21 @@
 
     function renderReports() {
       initReportPeriodSelectors();
-      const ym = document.getElementById('report-month').value;
-      const trxList = state.transactions.filter(t => localDateKey(t.dateIso).startsWith(ym));
-      const expList = state.expenses.filter(e => String(e.date || '').startsWith(ym));
+      const ym = document.getElementById('report-month')?.value || localDateKey(new Date().toISOString()).slice(0, 7);
+      const fallbackRange = getMonthRangeKeys(ym);
+      let fromKey = document.getElementById('rep-screen-from')?.value || document.getElementById('pdf-from')?.value || fallbackRange.from;
+      let toKey = document.getElementById('rep-screen-to')?.value || document.getElementById('pdf-to')?.value || fallbackRange.to;
+      if (fromKey > toKey) toKey = fromKey;
+      ['pdf-from', 'rep-screen-from'].forEach(id => { const el = document.getElementById(id); if (el && el.value !== fromKey) el.value = fromKey; });
+      ['pdf-to', 'rep-screen-to'].forEach(id => { const el = document.getElementById(id); if (el && el.value !== toKey) el.value = toKey; });
+
+      const periodLabel = fromKey === toKey ? fmtIdDate(fromKey) : `${fmtIdDate(fromKey)} – ${fmtIdDate(toKey)}`;
+      const pBadge = document.getElementById('rep-active-period-label');
+      if (pBadge) pBadge.textContent = `Periode: ${periodLabel}`;
+
+      const inRange = k => !!k && k >= fromKey && k <= toKey;
+      const trxList = state.transactions.filter(t => inRange(localDateKey(t.dateIso)));
+      const expList = state.expenses.filter(e => inRange(String(e.date || '').slice(0, 10)));
 
       const tagihan = trxList.reduce((s, t) => s + (Number(t.total) || 0), 0);
       const kasMasuk = trxList.reduce((s, t) => s + (Number(t.paidNow ?? t.total) || 0), 0);
@@ -3656,7 +3778,7 @@
           <div class="flex justify-between"><span>Transfer Bank</span><strong>${formatRupiah(byMethod['Transfer Bank']||0)}</strong></div>
         </div>
         <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1.5">
-          <div class="font-bold text-rose-800">Rincian Pengeluaran Bulan Ini</div>
+          <div class="font-bold text-rose-800">Rincian Pengeluaran Periode Ini</div>
           <div class="flex justify-between"><span>Belanja di Rekanan</span><strong>${formatRupiah(expRek)}</strong></div>
           <div class="flex justify-between"><span>Belanja Barang &amp; Bahan</span><strong>${formatRupiah(expBar)}</strong></div>
           <div class="flex justify-between"><span>Gaji</span><strong>${formatRupiah(expGaji)}</strong></div>
@@ -3664,30 +3786,100 @@
         </div>`;
 
       const tbody = document.getElementById('reports-trx-tbody');
-      if (!trxList.length) { tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Tidak ada transaksi pada bulan ${escapeHtml(ym)}.</td></tr>`; return; }
-      tbody.innerHTML = trxList.map(t => {
-        const rem = Number(t.remainingDue || 0);
-        return `
-          <tr class="hover:bg-slate-50/60">
-            <td class="py-2.5 px-3"><div class="font-bold text-slate-900">${escapeHtml(t.id)}</div><div class="text-[10px] text-slate-500">${escapeHtml(t.dateStr)}</div></td>
-            <td class="py-2.5 px-3 font-semibold">${escapeHtml(t.customer)}</td>
-            <td class="py-2.5 px-3 text-slate-600">${(t.items||[]).map(i=>`${escapeHtml(i.name)} (${i.qty}x)`).join(', ')}</td>
-            <td class="py-2.5 px-3">${escapeHtml(t.paymentMethod)} <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${rem>0?'bg-amber-100 text-amber-800':'bg-emerald-100 text-emerald-700'}">${getPayStatusLabel(t)}</span></td>
-            <td class="py-2.5 px-3 text-right font-bold">${formatRupiah(t.total)}</td>
-            <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${formatRupiah(t.paidNow ?? t.total)}</td>
-            <td class="py-2.5 px-3 text-right font-bold ${rem>0?'text-rose-600':'text-slate-400'}">${formatRupiah(rem)}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap">
-              <button type="button" onclick="reopenTransactionById('${escapeHtml(t.id)}')" class="px-2 py-1 rounded-lg bg-slate-100 font-bold mr-1">Struk</button>
-              <button type="button" onclick="deleteTransactionById('${escapeHtml(t.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold">Hapus</button>
-            </td>
-          </tr>`;
-      }).join('');
+      if (!trxList.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Tidak ada transaksi pada periode ${escapeHtml(periodLabel)}.</td></tr>`;
+      } else {
+        tbody.innerHTML = trxList.map(t => {
+          const rem = Number(t.remainingDue || 0);
+          const modalTrx = Number(t.totalCost || 0);
+          const untungTrx = Number(t.total || 0) - modalTrx;
+          return `
+            <tr class="hover:bg-slate-50/60">
+              <td class="py-2.5 px-3"><div class="font-bold text-slate-900">${escapeHtml(t.id)}</div><div class="text-[10px] text-slate-500">${escapeHtml(t.dateStr)}</div></td>
+              <td class="py-2.5 px-3 font-semibold">${escapeHtml(t.customer)}</td>
+              <td class="py-2.5 px-3 text-slate-600">${(t.items||[]).map(i=>`${escapeHtml(i.name)} (${i.qty}x)`).join(', ')}</td>
+              <td class="py-2.5 px-3">${escapeHtml(t.paymentMethod)} <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${rem>0?'bg-amber-100 text-amber-800':'bg-emerald-100 text-emerald-700'}">${getPayStatusLabel(t)}</span></td>
+              <td class="py-2.5 px-3 text-right font-bold">${formatRupiah(t.total)}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${formatRupiah(t.paidNow ?? t.total)}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-amber-700">${formatRupiah(modalTrx)}</td>
+              <td class="py-2.5 px-3 text-right font-bold ${untungTrx>=0?'text-emerald-700':'text-rose-600'}">${formatRupiah(untungTrx)}</td>
+              <td class="py-2.5 px-3 text-right font-bold ${rem>0?'text-rose-600':'text-slate-400'}">${formatRupiah(rem)}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <button type="button" onclick="reopenTransactionById('${escapeHtml(t.id)}')" class="px-2 py-1 rounded-lg bg-slate-100 font-bold mr-1">Struk</button>
+                <button type="button" onclick="deleteTransactionById('${escapeHtml(t.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold">Hapus</button>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      // Rincian Pemasukan, Modal & Keuntungan per Item (hanya dari data transaksi yang sudah ada)
+      const itemBody = document.getElementById('reports-item-profit-tbody');
+      if (itemBody) {
+        const itemRows = [];
+        trxList.forEach(t => {
+          (t.items || []).forEach(it => {
+            const modalIt = Number(it.totalCost || 0);
+            const jualIt = Number(it.subtotal || 0);
+            const untungIt = jualIt - modalIt;
+            const prod = state.products.find(p => p.id === it.productId);
+            const isRek = Boolean(it.kerjakanDiAdmin || prod?.kerjakanDiAdmin);
+            const ket = isRek ? 'Kerjakan di Rekanan' : (it.isCustom ? 'Custom Order' : (it.workPlace || 'Workshop'));
+            itemRows.push({ id: t.id, dateStr: t.dateStr, customer: t.customer, name: `${it.name} (${it.qty}x)`, modalIt, jualIt, untungIt, ket });
+          });
+        });
+        if (!itemRows.length) {
+          itemBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada rincian item transaksi pada periode ${escapeHtml(periodLabel)}.</td></tr>`;
+        } else {
+          const sumModal = itemRows.reduce((s, r) => s + r.modalIt, 0);
+          const sumJual = itemRows.reduce((s, r) => s + r.jualIt, 0);
+          const sumUntung = itemRows.reduce((s, r) => s + r.untungIt, 0);
+          itemBody.innerHTML = itemRows.map(r => `
+            <tr class="hover:bg-slate-50/60">
+              <td class="py-2 px-3"><div class="font-bold text-slate-900">${escapeHtml(r.id)}</div><div class="text-[10px] text-slate-500">${escapeHtml(r.customer)} • ${escapeHtml(r.dateStr)}</div></td>
+              <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtml(r.name)}</td>
+              <td class="py-2 px-3 text-right font-bold text-amber-700">${formatRupiah(r.modalIt)}</td>
+              <td class="py-2 px-3 text-right font-bold text-slate-900">${formatRupiah(r.jualIt)}</td>
+              <td class="py-2 px-3 text-right font-extrabold ${r.untungIt>=0?'text-emerald-700':'text-rose-600'}">${formatRupiah(r.untungIt)}</td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(r.ket)}</span></td>
+            </tr>`).join('') + `
+            <tr class="bg-slate-50 font-extrabold border-t-2 border-slate-300">
+              <td colspan="2" class="py-2.5 px-3 text-right">TOTAL ITEM PERIODE INI</td>
+              <td class="py-2.5 px-3 text-right text-amber-800">${formatRupiah(sumModal)}</td>
+              <td class="py-2.5 px-3 text-right text-slate-900">${formatRupiah(sumJual)}</td>
+              <td class="py-2.5 px-3 text-right text-emerald-700">${formatRupiah(sumUntung)}</td>
+              <td class="py-2.5 px-3"></td>
+            </tr>`;
+        }
+      }
+
+      // Rincian Pengeluaran Operasional Periode Ini
+      const expBody = document.getElementById('reports-exp-detail-tbody');
+      if (expBody) {
+        if (!expList.length && adminWorkCost <= 0) {
+          expBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada pengeluaran tercatat pada periode ${escapeHtml(periodLabel)}.</td></tr>`;
+        } else {
+          const expHtml = expList.map(e => `
+            <tr class="hover:bg-slate-50/60">
+              <td class="py-2 px-3">${escapeHtml(e.date || '-')}</td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 text-[10px] font-bold">${escapeHtml(e.category || '-')}</span></td>
+              <td class="py-2 px-3 font-semibold">${escapeHtml(e.name || '-')}</td>
+              <td class="py-2 px-3 text-right font-bold text-rose-600">${formatRupiah(e.amount || 0)}</td>
+            </tr>`).join('');
+          const admRow = adminWorkCost > 0 ? `<tr><td class="py-2 px-3">${escapeHtml(periodLabel)}</td><td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 text-[10px] font-bold">Produksi Rekanan</span></td><td class="py-2 px-3 font-semibold">Akumulasi Modal Produk (Kerjakan di Rekanan)</td><td class="py-2 px-3 text-right font-bold text-rose-600">${formatRupiah(adminWorkCost)}</td></tr>` : '';
+          expBody.innerHTML = expHtml + admRow + `
+            <tr class="bg-rose-50/70 font-extrabold border-t-2 border-rose-200">
+              <td colspan="3" class="py-2.5 px-3 text-right text-rose-900">TOTAL PENGELUARAN PERIODE INI</td>
+              <td class="py-2.5 px-3 text-right text-rose-700">${formatRupiah(pengeluaran)}</td>
+            </tr>`;
+        }
+      }
+      updatePdfRangeSummary();
     }
 
     function initPdfRangeDefaults() {
       const f = document.getElementById('pdf-from'), t = document.getElementById('pdf-to');
       if (f && t && (!f.value || !t.value)) setPdfRangePreset('bulan_ini');
-      else updatePdfRangeSummary();
+      else syncAllDateInputs(f?.value, t?.value);
       const s = state.store.reportSigners || {};
       if (document.getElementById('pdf-sign-bendahara')) document.getElementById('pdf-sign-bendahara').value = s.bendahara || '';
       if (document.getElementById('pdf-sign-owner')) document.getElementById('pdf-sign-owner').value = s.owner || '';
@@ -3704,7 +3896,8 @@
         const ks = state.transactions.map(x=>localDateKey(x.dateIso)).filter(Boolean).sort();
         from = ks.length ? new Date(ks[0]) : now;
       }
-      f.value = key(from); t.value = key(to); updatePdfRangeSummary();
+      syncAllDateInputs(key(from), key(to));
+      renderReports();
     }
     function collectReportData(fromKey, toKey) {
       const inR = k => !!k && k >= fromKey && k <= toKey;
@@ -3745,66 +3938,142 @@
       return { trx, exps, caps, totalTagihan, kasMasuk, piutang, hpp, adminWorkCost, labaKotor, sRek, sBar, sGaji, totalExp, labaBersih, totalModal, saldoKasPeriode };
     }
 
+    function getReportItemRows(trxList) {
+      const rows = [];
+      (trxList || []).forEach(t => {
+        (t.items || []).forEach(it => {
+          const modalIt = Number(it.totalCost || 0);
+          const jualIt = Number(it.subtotal || 0);
+          const untungIt = jualIt - modalIt;
+          const prod = state.products.find(p => p.id === it.productId);
+          const isRek = Boolean(it.kerjakanDiAdmin || prod?.kerjakanDiAdmin);
+          const ket = isRek ? 'Kerjakan di Rekanan' : (it.isCustom ? 'Custom Order' : (it.workPlace || 'Workshop'));
+          rows.push({
+            id: t.id,
+            dateTime: fmtDateTime(t.dateIso),
+            customer: t.customer || '-',
+            name: `${it.name} (${it.qty}x)`,
+            modalIt,
+            jualIt,
+            untungIt,
+            ket
+          });
+        });
+      });
+      return rows;
+    }
+
     function openReportPreviewModal() {
       const from = document.getElementById('pdf-from')?.value, to = document.getElementById('pdf-to')?.value;
       if (!from || !to || from > to) { showToast('Rentang tanggal tidak valid!', 'error'); return; }
       const m = buildReportMetrics(from, to);
+      const itemRows = getReportItemRows(m.trx);
+      const sumItemModal = itemRows.reduce((s, r) => s + r.modalIt, 0);
+      const sumItemJual = itemRows.reduce((s, r) => s + r.jualIt, 0);
+      const sumItemUntung = itemRows.reduce((s, r) => s + r.untungIt, 0);
       const periodTxt = from === to ? fmtIdDate(from) : `${fmtIdDate(from)} s/d ${fmtIdDate(to)}`;
       const bName = document.getElementById('pdf-sign-bendahara')?.value.trim() || 'Bendahara';
       const oName = document.getElementById('pdf-sign-owner')?.value.trim() || 'Owner';
-      document.getElementById('rep-preview-period').textContent = `Periode: ${periodTxt} • Kertas F4 (215 x 330 mm)`;
+      document.getElementById('rep-preview-period').textContent = `Periode: ${periodTxt} • Kertas F4 Landscape (330 x 215 mm)`;
       document.getElementById('report-preview-body').innerHTML = `
-        <div class="text-center border-b-2 border-slate-900 pb-3">
-          <div class="text-base font-black text-slate-900">${escapeHtml(state.store.name.toUpperCase())}</div>
-          <div class="text-[11px] text-slate-600">${escapeHtml(state.store.address || '')}</div>
-          <div class="text-xs font-extrabold text-sky-700 mt-1">LAPORAN PENJUALAN &amp; ARUS KAS (PERIODE: ${escapeHtml(periodTxt)})</div>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div class="border border-slate-300 rounded-xl overflow-hidden">
-            <div class="bg-slate-900 text-white font-bold px-3 py-2">1. Ringkasan Penjualan &amp; Laba</div>
-            <div class="p-3 space-y-1.5">
-              <div class="flex justify-between"><span>Total Nilai Order (${m.trx.length} nota)</span><strong>${formatRupiah(m.totalTagihan)}</strong></div>
-              <div class="flex justify-between"><span>Uang Masuk dari Customer</span><strong class="text-sky-700">${formatRupiah(m.kasMasuk)}</strong></div>
-              <div class="flex justify-between"><span>Piutang / Sisa DP Belum Lunas</span><strong class="text-amber-700">${formatRupiah(m.piutang)}</strong></div>
-              <div class="flex justify-between"><span>Total Modal Produk (HPP)</span><strong>${formatRupiah(m.hpp)}</strong></div>
-              <div class="flex justify-between border-t border-slate-200 pt-1.5 font-bold"><span>Laba Kotor (Tagihan - HPP)</span><span>${formatRupiah(m.labaKotor)}</span></div>
-              <div class="flex justify-between text-rose-700"><span>Total Pengeluaran &amp; Modal Rekanan</span><strong>-${formatRupiah(m.totalExp)}</strong></div>
-              <div class="flex justify-between border-t border-slate-300 pt-1.5 text-sm font-black text-emerald-700"><span>Laba Bersih</span><span>${formatRupiah(m.labaBersih)}</span></div>
-            </div>
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b-2 border-slate-900 pb-3 gap-2">
+          <div>
+            <div class="text-base font-black text-slate-900">${escapeHtml(state.store.name.toUpperCase())}</div>
+            <div class="text-xs font-extrabold text-sky-700">LAPORAN PENJUALAN &amp; KEUANGAN BULANAN</div>
           </div>
-          <div class="border border-slate-300 rounded-xl overflow-hidden">
-            <div class="bg-emerald-700 text-white font-bold px-3 py-2">2. Arus Saldo Kas &amp; Pengeluaran</div>
-            <div class="p-3 space-y-1.5">
-              <div class="flex justify-between"><span>Sumber Modal Masuk</span><strong>+${formatRupiah(m.totalModal)}</strong></div>
-              <div class="flex justify-between"><span>Kas Masuk Penjualan</span><strong>+${formatRupiah(m.kasMasuk)}</strong></div>
-              <div class="flex justify-between text-amber-800"><span>Potongan Modal Order (HPP)</span><strong>-${formatRupiah(m.hpp)}</strong></div>
-              <div class="flex justify-between text-rose-700"><span>Belanja Rekanan</span><strong>-${formatRupiah(m.sRek)}</strong></div>
-              <div class="flex justify-between text-rose-700"><span>Belanja Barang &amp; Bahan</span><strong>-${formatRupiah(m.sBar)}</strong></div>
-              <div class="flex justify-between text-rose-700"><span>Gaji Karyawan / Owner</span><strong>-${formatRupiah(m.sGaji)}</strong></div>
-              <div class="flex justify-between text-amber-900"><span>Info Modal Kerjakan di Rekanan</span><strong>${formatRupiah(m.adminWorkCost)}</strong></div>
-              <div class="flex justify-between border-t border-slate-300 pt-1.5 text-sm font-black text-emerald-700"><span>Saldo Kas Akhir Periode</span><span>${formatRupiah(m.saldoKasPeriode)}</span></div>
-            </div>
+          <div class="px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold">Periode: ${escapeHtml(periodTxt)}</div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 border-t-4 border-t-slate-900">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Nilai Tagihan Order</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">${formatRupiah(m.totalTagihan)}</div>
+            <div class="text-[10px] text-slate-500">${m.trx.length} transaksi tercatat</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 border-t-4 border-t-sky-600">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Kas Masuk (Terbayar)</div>
+            <div class="text-sm font-black text-sky-700 mt-0.5">${formatRupiah(m.kasMasuk)}</div>
+            <div class="text-[10px] text-slate-500">Piutang DP: ${formatRupiah(m.piutang)}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 border-t-4 border-t-indigo-600">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Laba Kotor (Tagihan - HPP)</div>
+            <div class="text-sm font-black text-indigo-700 mt-0.5">${formatRupiah(m.labaKotor)}</div>
+            <div class="text-[10px] text-slate-500">HPP: ${formatRupiah(m.hpp)}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 border-t-4 border-t-rose-600">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Laba Bersih Periode</div>
+            <div class="text-sm font-black ${m.labaBersih>=0?'text-emerald-700':'text-rose-700'} mt-0.5">${formatRupiah(m.labaBersih)}</div>
+            <div class="text-[10px] text-slate-500">Pengeluaran: ${formatRupiah(m.totalExp)}</div>
           </div>
         </div>
         <div class="border border-slate-300 rounded-xl overflow-hidden">
-          <div class="bg-slate-100 font-bold px-3 py-2 border-b border-slate-300">3. Rincian Transaksi Penjualan</div>
+          <div class="bg-slate-900 text-white font-bold px-3 py-2 text-xs">A. Ringkasan Keuangan</div>
+          <div class="p-3 space-y-1.5 text-xs">
+            <div class="flex justify-between"><span>Total Nilai Tagihan (${m.trx.length} transaksi)</span><strong>${formatRupiah(m.totalTagihan)}</strong></div>
+            <div class="flex justify-between"><span>Kas Masuk / Pembayaran Diterima</span><strong class="text-sky-700">${formatRupiah(m.kasMasuk)}</strong></div>
+            <div class="flex justify-between"><span>Piutang / Sisa Tagihan (Nota DP)</span><strong class="text-amber-700">${formatRupiah(m.piutang)}</strong></div>
+            <div class="flex justify-between"><span>Modal Produksi / HPP</span><strong>${formatRupiah(m.hpp)}</strong></div>
+            <div class="flex justify-between border-t border-slate-200 pt-1.5 font-bold"><span>LABA KOTOR (Tagihan - HPP)</span><span>${formatRupiah(m.labaKotor)}</span></div>
+            <div class="flex justify-between"><span>Pengeluaran: Belanja Rekanan</span><strong>${formatRupiah(m.sRek)}</strong></div>
+            <div class="flex justify-between"><span>Pengeluaran: Belanja Barang &amp; Bahan</span><strong>${formatRupiah(m.sBar)}</strong></div>
+            <div class="flex justify-between"><span>Pengeluaran: Gaji</span><strong>${formatRupiah(m.sGaji)}</strong></div>
+            ${m.adminWorkCost > 0 ? `<div class="flex justify-between"><span>Modal Produk (Kerjakan di Rekanan)</span><strong>${formatRupiah(m.adminWorkCost)}</strong></div>` : ''}
+            <div class="flex justify-between text-rose-700 font-bold"><span>TOTAL PENGELUARAN</span><strong>${formatRupiah(m.totalExp)}</strong></div>
+            <div class="flex justify-between border-t border-slate-300 pt-1.5 font-black ${m.labaBersih>=0?'text-emerald-700':'text-rose-700'}"><span>LABA BERSIH</span><span>${formatRupiah(m.labaBersih)}</span></div>
+            <div class="flex justify-between"><span>Sumber Modal Masuk pada Periode</span><strong>${formatRupiah(m.totalModal)}</strong></div>
+          </div>
+        </div>
+        <div class="border border-slate-300 rounded-xl overflow-hidden">
+          <div class="bg-slate-100 font-bold px-3 py-2 border-b border-slate-300 text-xs">B. Rincian Transaksi Bulan Terpilih</div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-[11px]">
-              <thead class="bg-slate-50 border-b border-slate-300 font-bold">
-                <tr><th class="p-2">No</th><th class="p-2">Nota &amp; Tgl</th><th class="p-2">Pelanggan</th><th class="p-2">Item</th><th class="p-2 text-right">Tagihan</th><th class="p-2 text-right">Bayar</th><th class="p-2 text-right">Sisa DP</th><th class="p-2">Status</th></tr>
+              <thead class="bg-slate-900 text-white font-bold">
+                <tr><th class="p-2">No</th><th class="p-2">Nota &amp; Tgl</th><th class="p-2">Pelanggan</th><th class="p-2">Item Ringkas</th><th class="p-2 text-right">Tagihan</th><th class="p-2 text-right">Terbayar</th><th class="p-2 text-right">Modal</th><th class="p-2 text-right">Keuntungan</th><th class="p-2 text-right">Sisa DP</th><th class="p-2">Status</th></tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
-                ${!m.trx.length ? '<tr><td colspan="8" class="p-4 text-center text-slate-500">Tidak ada transaksi.</td></tr>' : m.trx.map((t, i) => `
-                  <tr>
+                ${!m.trx.length ? '<tr><td colspan="10" class="p-4 text-center text-slate-500">Tidak ada transaksi.</td></tr>' : m.trx.map((t, i) => {
+                  const mod = Number(t.totalCost || 0), unt = Number(t.total || 0) - mod;
+                  return `<tr>
                     <td class="p-2">${i+1}</td>
                     <td class="p-2"><strong>${escapeHtml(t.id)}</strong><br>${escapeHtml(fmtDateTime(t.dateIso))}</td>
                     <td class="p-2 font-semibold">${escapeHtml(t.customer)}</td>
                     <td class="p-2">${(t.items||[]).map(it=>`${escapeHtml(it.name)} (${it.qty}x)`).join(', ')}</td>
-                    <td class="p-2 text-right font-bold">${formatRupiah(t.total)}</td>
-                    <td class="p-2 text-right text-emerald-700 font-bold">${formatRupiah(t.paidNow??t.total)}</td>
-                    <td class="p-2 text-right text-rose-600 font-bold">${formatRupiah(t.remainingDue||0)}</td>
+                    <td class="p-2 text-right font-bold whitespace-nowrap">${formatRupiah(t.total)}</td>
+                    <td class="p-2 text-right text-sky-700 font-bold whitespace-nowrap">${formatRupiah(t.paidNow??t.total)}</td>
+                    <td class="p-2 text-right text-amber-700 font-bold whitespace-nowrap">${formatRupiah(mod)}</td>
+                    <td class="p-2 text-right ${unt>=0?'text-emerald-700':'text-rose-600'} font-bold whitespace-nowrap">${formatRupiah(unt)}</td>
+                    <td class="p-2 text-right text-rose-600 font-bold whitespace-nowrap">${formatRupiah(t.remainingDue||0)}</td>
                     <td class="p-2 font-bold">${escapeHtml(getPayStatusLabel(t))}</td>
-                  </tr>`).join('')}
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="border border-slate-300 rounded-xl overflow-hidden">
+          <div class="bg-slate-100 font-bold px-3 py-2 border-b border-slate-300 text-xs">C. Rincian Pengeluaran &amp; Pemasukan Bulan Terpilih (Per Item)</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="bg-slate-900 text-white font-bold">
+                <tr><th class="p-2">No</th><th class="p-2">Nota &amp; Pelanggan</th><th class="p-2">Produk / Item</th><th class="p-2 text-right">Modal (Keluar)</th><th class="p-2 text-right">Jual (Masuk)</th><th class="p-2 text-right">Keuntungan</th><th class="p-2">Keterangan</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${!itemRows.length ? '<tr><td colspan="7" class="p-4 text-center text-slate-500">Belum ada item transaksi.</td></tr>' : itemRows.map((r, i) => `
+                  <tr>
+                    <td class="p-2">${i+1}</td>
+                    <td class="p-2"><strong>${escapeHtml(r.id)}</strong><br>${escapeHtml(r.customer)} • ${escapeHtml(r.dateTime)}</td>
+                    <td class="p-2 font-semibold">${escapeHtml(r.name)}</td>
+                    <td class="p-2 text-right text-amber-700 font-bold whitespace-nowrap">${formatRupiah(r.modalIt)}</td>
+                    <td class="p-2 text-right font-bold whitespace-nowrap">${formatRupiah(r.jualIt)}</td>
+                    <td class="p-2 text-right ${r.untungIt>=0?'text-emerald-700':'text-rose-600'} font-bold whitespace-nowrap">${formatRupiah(r.untungIt)}</td>
+                    <td class="p-2">${escapeHtml(r.ket)}</td>
+                  </tr>`).join('') + `
+                  <tr class="bg-slate-100 font-extrabold">
+                    <td colspan="3" class="p-2 text-right">TOTAL ITEM TERJUAL</td>
+                    <td class="p-2 text-right text-amber-700 whitespace-nowrap">${formatRupiah(sumItemModal)}</td>
+                    <td class="p-2 text-right whitespace-nowrap">${formatRupiah(sumItemJual)}</td>
+                    <td class="p-2 text-right text-emerald-700 whitespace-nowrap">${formatRupiah(sumItemUntung)}</td>
+                    <td></td>
+                  </tr>`}
               </tbody>
             </table>
           </div>
@@ -3816,7 +4085,7 @@
       openModal('report-preview-modal');
     }
 
-    /* ---- CLEAN F4 PDF GENERATOR (215mm x 330mm PORTRAIT, MUDAH DIPAHAMI) ---- */
+    /* ---- CLEAN F4 LANDSCAPE PDF GENERATOR (330mm x 215mm, 2 HALAMAN RAPI) ---- */
     const PDF_W_REG=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
     const PDF_W_BOLD=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
     function pdfEnc(s) {
@@ -3828,9 +4097,9 @@
       }
       return o;
     }
-    // F4 Portrait: 215mm x 330mm => 609.45pt x 935.43pt
-    function PdfDoc(onPage) { this.W=609.45; this.H=935.43; this.M=34; this.pages=[]; this.onPage=onPage; this.newPage(); }
-    PdfDoc.prototype.bottom = function() { return this.H - this.M - 22; };
+    // F4 Landscape: 330mm x 215mm => 935.43pt x 609.45pt
+    function PdfDoc(onPage) { this.W=935.43; this.H=609.45; this.M=34; this.pages=[]; this.onPage=onPage; this.newPage(); }
+    PdfDoc.prototype.bottom = function() { return this.H - this.M - 24; };
     PdfDoc.prototype.newPage = function() { this.cur=[]; this.pages.push(this.cur); this.y=this.M; if(this.onPage) this.onPage(this, this.pages.length-1); };
     PdfDoc.prototype.measure = function(s, sz, b) {
       let w=0; for(const ch of String(s)){ const c=ch.charCodeAt(0); w+=(c>=32&&c<=126)?(b?PDF_W_BOLD:PDF_W_REG)[c-32]:556; } return w*sz/1000;
@@ -3854,16 +4123,22 @@
     };
     PdfDoc.prototype.line = function(x1,y1,x2,y2,lw=0.5,c=[0,0,0]) { this.cur.push(`${lw} w ${c[0]} ${c[1]} ${c[2]} RG ${x1.toFixed(2)} ${(this.H-y1).toFixed(2)} m ${x2.toFixed(2)} ${(this.H-y2).toFixed(2)} l S`); };
     PdfDoc.prototype.ensure = function(h) { if(this.y+h>this.bottom()) this.newPage(); };
-    PdfDoc.prototype.heading = function(txt) {
-      this.ensure(42); this.y+=8; this.text(txt, this.M, this.y+10, {size:10.5, bold:true, color:[0.06,0.09,0.16]});
-      this.line(this.M, this.y+15, this.W-this.M, this.y+15, 1.0, [0.01,0.52,0.78]); this.y+=22;
+    PdfDoc.prototype.heading = function(txt, x, w) {
+      const rx = x !== undefined ? x : this.M;
+      const rw = w !== undefined ? w : (this.W - 2*this.M);
+      this.ensure(38); this.y+=4; this.text(txt, rx, this.y+11, {size:11, bold:true, color:[0.06,0.09,0.16]});
+      this.line(rx, this.y+17, rx+rw, this.y+17, 1.4, [0.01,0.52,0.78]); this.y+=24;
+    };
+    PdfDoc.prototype.subheading = function(txt) {
+      this.ensure(26); this.y+=2; this.text(txt, this.M, this.y+10, {size:9.5, bold:true, color:[0.12,0.16,0.23]});
+      this.y+=16;
     };
     PdfDoc.prototype.table = function(cols, rows, o={}) {
-      const sz=o.size||8, pad=4.5, lh=sz*1.38, tot=this.W-2*this.M, ws=cols.map(c=>c.w*tot), self=this;
+      const sz=o.size||8.5, pad=5, lh=sz*1.38, startX=o.x!==undefined?o.x:this.M, tot=o.width!==undefined?o.width:(this.W-2*this.M), ws=cols.map(c=>c.w*tot), self=this;
       const drawHead = () => {
         const wr=cols.map((c,i)=>self.wrap(c.title,ws[i]-2*pad,sz,true)), h=Math.max(...wr.map(a=>a.length))*lh+2*pad;
-        self.ensure(h+lh*2); let x=self.M;
-        self.rect(self.M,self.y,tot,h,{fill:[0.06,0.09,0.16], stroke:[0.06,0.09,0.16], lw:0.5});
+        self.ensure(h+lh*2); let x=startX;
+        self.rect(startX,self.y,tot,h,{fill:[0.06,0.09,0.16], stroke:[0.06,0.09,0.16], lw:0.5});
         cols.forEach((c,i)=>{
           wr[i].forEach((ln,k)=>{
             const ty=self.y+pad+sz+k*lh-1;
@@ -3874,32 +4149,74 @@
         self.y+=h;
       };
       drawHead();
-      if(!rows.length) { this.ensure(lh+10); this.rect(this.M,this.y,tot,lh+10,{stroke:[0.75,0.78,0.82],lw:0.4}); this.text(o.emptyText||'Tidak ada data.', this.M+pad, this.y+pad+sz, {size:sz,color:[0.4,0.4,0.4]}); this.y+=lh+16; return; }
+      if(!rows.length) { this.ensure(lh+10); this.rect(startX,this.y,tot,lh+10,{stroke:[0.75,0.78,0.82],lw:0.4}); this.text(o.emptyText||'Tidak ada data.', startX+pad, this.y+pad+sz, {size:sz,color:[0.4,0.4,0.4]}); this.y+=lh+16; return; }
       rows.forEach((row,ri)=>{
-        const cells=Array.isArray(row)?row:row.cells, bold=!Array.isArray(row)&&row.bold, fill=!Array.isArray(row)&&row.fill;
+        const cells=Array.isArray(row)?row:row.cells, bold=!Array.isArray(row)&&row.bold, fill=!Array.isArray(row)&&row.fill, colColors=!Array.isArray(row)&&row.colColors;
         const wr=cells.map((cv,i)=>self.wrap(cv,ws[i]-2*pad,sz,bold)), h=Math.max(...wr.map(a=>a.length))*lh+2*pad;
         if(self.y+h>self.bottom()){self.newPage(); drawHead();}
-        if(fill) self.rect(self.M,self.y,tot,h,{fill}); else if(ri%2===1) self.rect(self.M,self.y,tot,h,{fill:[0.97,0.98,0.99]});
-        self.rect(self.M,self.y,tot,h,{stroke:[0.75,0.79,0.84],lw:0.45});
-        let x=self.M;
+        if(fill) self.rect(startX,self.y,tot,h,{fill}); else if(ri%2===1) self.rect(startX,self.y,tot,h,{fill:[0.97,0.98,0.99]});
+        self.rect(startX,self.y,tot,h,{stroke:[0.78,0.82,0.87],lw:0.45});
+        let x=startX;
         cols.forEach((c,i)=>{
+          const tc = (colColors && colColors[i]) ? colColors[i] : [0.06,0.09,0.16];
           wr[i].forEach((ln,k)=>{
             const ty=self.y+pad+sz+k*lh-1;
-            self.text(ln, c.align==='right'?x+ws[i]-pad:c.align==='center'?x+ws[i]/2:x+pad, ty, {size:sz, bold, align:c.align});
+            self.text(ln, c.align==='right'?x+ws[i]-pad:c.align==='center'?x+ws[i]/2:x+pad, ty, {size:sz, bold, align:c.align, color:tc});
           });
-          if(i>0) self.line(x,self.y,x,self.y+h,0.35,[0.82,0.85,0.89]);
+          if(i>0) self.line(x,self.y,x,self.y+h,0.35,[0.84,0.87,0.91]);
           x+=ws[i];
         });
         self.y+=h;
       });
       this.y+=8;
     };
+    PdfDoc.prototype.kpiCard = function(x, y, w, h, label, value, sub, accent, valColor) {
+      this.rect(x, y, w, h, { fill: [0.98, 0.985, 0.995], stroke: [0.80, 0.84, 0.88], lw: 0.6 });
+      this.rect(x, y, w, 3, { fill: accent });
+      this.text(label.toUpperCase(), x + 12, y + 17, { size: 7.5, bold: true, color: [0.35, 0.42, 0.50] });
+      this.text(value, x + 12, y + 36, { size: 13.5, bold: true, color: valColor || [0.06, 0.09, 0.16] });
+      this.text(sub, x + 12, y + 51, { size: 8, color: [0.40, 0.46, 0.54] });
+    };
+    PdfDoc.prototype.barChart = function(x, y, w, h, title, items) {
+      this.rect(x, y, w, h, { fill: [1, 1, 1], stroke: [0.80, 0.84, 0.88], lw: 0.6 });
+      this.text(title, x + 14, y + 20, { size: 9.5, bold: true, color: [0.06, 0.09, 0.16] });
+      const labelW = 78, padR = 72, plotX = x + 14 + labelW, plotW = Math.max(80, w - 14 - labelW - padR);
+      const topY = y + 36, plotH = h - 54;
+      const minV = Math.min(0, ...items.map(it => it.v));
+      const maxV = Math.max(1, ...items.map(it => it.v));
+      const span = Math.max(1, (maxV - minV) * 1.15);
+      const lo = minV < 0 ? minV * 1.18 : 0;
+      const hi = lo + span * 1.12;
+      const zeroX = plotX + ((0 - lo) / (hi - lo)) * plotW;
+      // Grid lines
+      [0.2, 0.4, 0.6, 0.8].forEach(frac => {
+        const gx = plotX + frac * plotW;
+        this.line(gx, topY, gx, topY + plotH, 0.35, [0.90, 0.92, 0.95]);
+      });
+      this.line(zeroX, topY, zeroX, topY + plotH, 0.9, [0.25, 0.32, 0.41]);
+      this.line(plotX, topY + plotH, plotX + plotW, topY + plotH, 0.6, [0.78, 0.82, 0.87]);
+      const rowStep = plotH / Math.max(1, items.length);
+      const barH = Math.min(20, rowStep * 0.55);
+      items.forEach((it, idx) => {
+        const cy = topY + idx * rowStep + rowStep / 2;
+        this.text(it.l, x + 14 + labelW - 6, cy + 3, { size: 8.2, align: 'right', color: [0.15, 0.20, 0.28] });
+        const vx = plotX + ((it.v - lo) / (hi - lo)) * plotW;
+        const bx = Math.min(zeroX, vx), bw = Math.max(2, Math.abs(vx - zeroX));
+        this.rect(bx, cy - barH / 2, bw, barH, { fill: it.c });
+        const txt = formatRupiah(it.v);
+        if (it.v >= 0) {
+          this.text(txt, vx + 6, cy + 3, { size: 8, bold: true, color: [0.06, 0.09, 0.16] });
+        } else {
+          this.text(txt, vx + 6, cy + 3, { size: 8, bold: true, color: [0.75, 0.12, 0.12] });
+        }
+      });
+    };
     PdfDoc.prototype.build = function(footer) {
       const tot=this.pages.length;
       this.pages.forEach((ops,i)=>{
-        this.cur=ops; this.line(this.M,this.H-this.M+2,this.W-this.M,this.H-this.M+2,0.5,[0.6,0.6,0.6]);
-        this.text(footer,this.M,this.H-this.M+13,{size:7.5,color:[0.4,0.4,0.4]});
-        this.text(`Halaman ${i+1} / ${tot} (F4)`,this.W-this.M,this.H-this.M+13,{size:7.5,color:[0.4,0.4,0.4],align:'right'});
+        this.cur=ops; this.line(this.M,this.H-this.M+2,this.W-this.M,this.H-this.M+2,0.5,[0.65,0.70,0.75]);
+        this.text(footer,this.M,this.H-this.M+14,{size:8,color:[0.4,0.45,0.52]});
+        this.text(`Halaman ${i+1} / ${tot} (F4 Landscape)`,this.W-this.M,this.H-this.M+14,{size:8,color:[0.4,0.45,0.52],align:'right'});
       });
       let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const off=[];
       const add=(n,b)=>{off[n]=out.length; out+=`${n} 0 obj\n${b}\nendobj\n`;};
@@ -3907,7 +4224,7 @@
       add(2,`<< /Type /Pages /Kids [${this.pages.map((_,i)=>`${6+i*2} 0 R`).join(' ')}] /Count ${tot} >>`);
       add(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
       add(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-      add(5,'<< /Producer (ASA Kasir F4) >>');
+      add(5,'<< /Producer (ASA Kasir F4 Landscape) >>');
       this.pages.forEach((ops,i)=>{ const c=ops.join('\n'); add(7+i*2,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`); add(6+i*2,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.W.toFixed(2)} ${this.H.toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${7+i*2} 0 R >>`); });
       const cnt=6+tot*2, xp=out.length; out+=`xref\n0 ${cnt}\n0000000000 65535 f \n`;
       for(let n=1;n<cnt;n++) out+=String(off[n]).padStart(10,'0')+' 00000 n \n';
@@ -3919,78 +4236,178 @@
       const from = document.getElementById('pdf-from')?.value, to = document.getElementById('pdf-to')?.value;
       if (!from || !to || from > to) { showToast('Rentang tanggal tidak valid!', 'error'); return; }
       const m = buildReportMetrics(from, to);
+      const itemRows = getReportItemRows(m.trx);
       const periodTxt = from === to ? fmtIdDate(from) : `${fmtIdDate(from)} s/d ${fmtIdDate(to)}`;
 
       const doc = new PdfDoc((d, idx) => {
         if (idx === 0) {
-          d.text(state.store.name.toUpperCase(), d.W / 2, d.y + 14, { size: 15, bold: true, align: 'center' });
-          d.text(state.store.address || '', d.W / 2, d.y + 28, { size: 8.5, align: 'center', color: [0.35, 0.35, 0.35] });
-          d.text(`LAPORAN PENJUALAN & ARUS KAS • Periode: ${periodTxt}`, d.W / 2, d.y + 43, { size: 10, bold: true, align: 'center', color: [0.01, 0.52, 0.78] });
-          d.line(d.M, d.y + 52, d.W - d.M, d.y + 52, 1.2, [0.06, 0.09, 0.16]);
-          d.y += 62;
+          d.text(state.store.name.toUpperCase(), d.M, d.y + 15, { size: 15.5, bold: true, color: [0.06, 0.09, 0.16] });
+          d.text('LAPORAN PENJUALAN & KEUANGAN BULANAN', d.M, d.y + 30, { size: 9.5, bold: true, color: [0.01, 0.52, 0.78] });
+          const pTxt = `Periode: ${periodTxt}`;
+          const pW = d.measure(pTxt, 9, true) + 22;
+          d.rect(d.W - d.M - pW, d.y + 8, pW, 24, { fill: [0.94, 0.97, 1], stroke: [0.75, 0.86, 0.99], lw: 0.7 });
+          d.text(pTxt, d.W - d.M - pW / 2, d.y + 23, { size: 9, bold: true, align: 'center', color: [0.12, 0.23, 0.54] });
+          d.line(d.M, d.y + 40, d.W - d.M, d.y + 40, 1.6, [0.06, 0.09, 0.16]);
+          d.y += 52;
         } else {
-          d.text(`${state.store.name} • Laporan F4 (${periodTxt})`, d.M, d.y + 8, { size: 8, bold: true, color: [0.3, 0.3, 0.3] });
-          d.y += 18;
+          d.text(`${state.store.name} • Laporan F4 Landscape (${periodTxt})`, d.M, d.y + 9, { size: 8.5, bold: true, color: [0.35, 0.42, 0.50] });
+          d.line(d.M, d.y + 15, d.W - d.M, d.y + 15, 0.5, [0.82, 0.85, 0.90]);
+          d.y += 24;
         }
       });
 
-      doc.heading('A. RINGKASAN PENJUALAN, LABA & SALDO KAS');
-      doc.table([{ title: 'Keterangan Keuangan', w: 0.68 }, { title: 'Nominal', w: 0.32, align: 'right' }], [
-        { cells: [`1. Total Nilai Order (${m.trx.length} nota)`, formatRupiah(m.totalTagihan)] },
-        { cells: ['2. Kas Masuk dari Customer (Terbayar)', formatRupiah(m.kasMasuk)] },
-        { cells: ['3. Piutang / Sisa Tagihan (Nota DP)', formatRupiah(m.piutang)] },
-        { cells: ['4. Modal Produk Terpotong (HPP Order)', formatRupiah(m.hpp)] },
-        { cells: ['5. Modal Produk Dikerjakan di Admin (Masuk Pengeluaran)', formatRupiah(m.adminWorkCost)] },
-        { cells: ['6. LABA KOTOR (Total Tagihan - HPP)', formatRupiah(m.labaKotor)], bold: true, fill: [0.92, 0.95, 0.99] },
-        { cells: ['7. Pengeluaran: Belanja di Rekanan', formatRupiah(m.sRek)] },
-        { cells: ['8. Pengeluaran: Belanja Barang & Bahan', formatRupiah(m.sBar)] },
-        { cells: ['9. Pengeluaran: Gaji Owner & Karyawan', formatRupiah(m.sGaji)] },
-        { cells: ['10. TOTAL PENGELUARAN (Belanja + Gaji + Modal Rekanan)', formatRupiah(m.totalExp)], bold: true, fill: [0.99, 0.94, 0.94] },
-        { cells: ['11. LABA BERSIH (Laba Kotor - Total Pengeluaran)', formatRupiah(m.labaBersih)], bold: true, fill: [0.88, 0.97, 0.92] },
-        { cells: ['12. Sumber Modal Masuk pada Periode', formatRupiah(m.totalModal)] },
-        { cells: ['13. SALDO KAS AKHIR (Modal + Kas Masuk - HPP - Belanja/Gaji)', formatRupiah(m.saldoKasPeriode)], bold: true, fill: [0.88, 0.97, 0.92] }
-      ], { size: 8.5 });
+      // HALAMAN 1: 4 KARTU KPI + RINGKASAN KEUANGAN (KIRI) + GRAFIK BAR (KANAN)
+      const totW = doc.W - 2 * doc.M;
+      const cardGap = 12, cardW = (totW - 3 * cardGap) / 4, cardH = 62;
+      doc.kpiCard(doc.M, doc.y, cardW, cardH, 'Nilai Tagihan Order', formatRupiah(m.totalTagihan), `${m.trx.length} transaksi tercatat`, [0.06, 0.09, 0.16], [0.06, 0.09, 0.16]);
+      doc.kpiCard(doc.M + (cardW + cardGap), doc.y, cardW, cardH, 'Kas Masuk (Terbayar)', formatRupiah(m.kasMasuk), `Piutang / Sisa DP: ${formatRupiah(m.piutang)}`, [0.01, 0.52, 0.78], [0.01, 0.41, 0.63]);
+      doc.kpiCard(doc.M + 2 * (cardW + cardGap), doc.y, cardW, cardH, 'Laba Kotor (Tagihan - HPP)', formatRupiah(m.labaKotor), `Modal Produksi / HPP: ${formatRupiah(m.hpp)}`, [0.31, 0.27, 0.90], [0.26, 0.22, 0.79]);
+      doc.kpiCard(doc.M + 3 * (cardW + cardGap), doc.y, cardW, cardH, 'Laba Bersih Periode', formatRupiah(m.labaBersih), `Total Pengeluaran: ${formatRupiah(m.totalExp)}`, [0.88, 0.11, 0.28], m.labaBersih >= 0 ? [0.02, 0.47, 0.34] : [0.72, 0.11, 0.11]);
+      doc.y += cardH + 16;
 
-      doc.heading('B. RINCIAN TRANSAKSI PENJUALAN');
-      const trxRows = m.trx.map((t, i) => [
-        String(i + 1), `${t.id}\n${fmtDateTime(t.dateIso)}`, t.customer || '-',
-        (t.items || []).map(it => `${it.name} (${it.qty}x)`).join('; '),
-        formatRupiah(t.total), formatRupiah(t.paidNow ?? t.total), formatRupiah(t.remainingDue || 0),
-        getPayStatusLabel(t)
+      const splitY = doc.y;
+      const leftW = 450, colGap = 18, rightX = doc.M + leftW + colGap, rightW = totW - leftW - colGap;
+      doc.heading('A. RINGKASAN KEUANGAN', doc.M, leftW);
+      const sumTopY = doc.y;
+      const sumRows = [
+        { cells: [`Total Nilai Tagihan (${m.trx.length} transaksi)`, formatRupiah(m.totalTagihan)] },
+        { cells: ['Kas Masuk / Pembayaran Diterima', formatRupiah(m.kasMasuk)] },
+        { cells: ['Piutang / Sisa Tagihan (Nota DP)', formatRupiah(m.piutang)] },
+        { cells: ['Modal Produksi / HPP', formatRupiah(m.hpp)] },
+        { cells: ['LABA KOTOR (Tagihan - HPP)', formatRupiah(m.labaKotor)], bold: true, fill: [0.92, 0.95, 0.99] },
+        { cells: ['Pengeluaran: Belanja Rekanan', formatRupiah(m.sRek)] },
+        { cells: ['Pengeluaran: Belanja Barang & Bahan', formatRupiah(m.sBar)] },
+        { cells: ['Pengeluaran: Gaji', formatRupiah(m.sGaji)] }
+      ];
+      if (m.adminWorkCost > 0) sumRows.push({ cells: ['Modal Produk (Kerjakan di Rekanan)', formatRupiah(m.adminWorkCost)] });
+      sumRows.push(
+        { cells: ['TOTAL PENGELUARAN', formatRupiah(m.totalExp)], bold: true, fill: [0.99, 0.94, 0.94], colColors: [[0.62,0.07,0.22],[0.62,0.07,0.22]] },
+        { cells: ['LABA BERSIH (Laba Kotor - Pengeluaran)', formatRupiah(m.labaBersih)], bold: true, fill: [0.92, 0.99, 0.96], colColors: [[0.02,0.37,0.27], m.labaBersih >= 0 ? [0.02,0.37,0.27] : [0.72,0.11,0.11]] },
+        { cells: ['Sumber Modal Masuk pada Periode', formatRupiah(m.totalModal)] }
+      );
+      doc.table([{ title: 'Keterangan', w: 0.70 }, { title: 'Nominal', w: 0.30, align: 'right' }], sumRows, { size: 8.5, x: doc.M, width: leftW });
+
+      const chartH = Math.max(240, (doc.y - 8) - sumTopY);
+      doc.y = splitY;
+      doc.heading('GRAFIK RINGKAS PEMASUKAN VS PENGELUARAN', rightX, rightW);
+      doc.barChart(rightX, sumTopY, rightW, chartH, 'Perbandingan Pemasukan, Modal, Pengeluaran & Laba', [
+        { l: 'Tagihan Order', v: m.totalTagihan, c: [0.06, 0.09, 0.16] },
+        { l: 'Kas Masuk', v: m.kasMasuk, c: [0.01, 0.52, 0.78] },
+        { l: 'Modal (HPP)', v: m.hpp, c: [0.85, 0.47, 0.02] },
+        { l: 'Laba Kotor', v: m.labaKotor, c: [0.15, 0.39, 0.92] },
+        { l: 'Pengeluaran', v: m.totalExp, c: [0.88, 0.11, 0.28] },
+        { l: 'Laba Bersih', v: m.labaBersih, c: m.labaBersih >= 0 ? [0.02, 0.59, 0.41] : [0.86, 0.15, 0.15] }
       ]);
-      if (m.trx.length) trxRows.push({ cells: ['', '', '', 'TOTAL', formatRupiah(m.totalTagihan), formatRupiah(m.kasMasuk), formatRupiah(m.piutang), ''], bold: true, fill: [0.92, 0.95, 0.99] });
-      doc.table([
-        { title: 'No', w: 0.05, align: 'center' }, { title: 'Nota & Tgl', w: 0.16 }, { title: 'Pelanggan', w: 0.13 },
-        { title: 'Rincian Item', w: 0.25 }, { title: 'Tagihan', w: 0.11, align: 'right' },
-        { title: 'Terbayar', w: 0.11, align: 'right' }, { title: 'Sisa DP', w: 0.10, align: 'right' }, { title: 'Status', w: 0.09 }
-      ], trxRows, { size: 7.5 });
 
-      doc.heading('C. RINCIAN PENGELUARAN & BELANJA');
+      // HALAMAN 2: RINCIAN TRANSAKSI (DENGAN MODAL & KEUNTUNGAN) + RINCIAN ITEM & PENGELUARAN OPERASIONAL
+      doc.newPage();
+      doc.heading('B. RINCIAN TRANSAKSI BULAN TERPILIH');
+      const sumTrxModal = m.trx.reduce((s, t) => s + (Number(t.totalCost) || 0), 0);
+      const sumTrxUntung = m.totalTagihan - sumTrxModal;
+      const trxRows = m.trx.map((t, i) => {
+        const mod = Number(t.totalCost || 0);
+        const unt = Number(t.total || 0) - mod;
+        return {
+          cells: [
+            String(i + 1),
+            `${t.id}\n${fmtDateTime(t.dateIso)}`,
+            t.customer || '-',
+            (t.items || []).map(it => `${it.name} (${it.qty}x)`).join('; '),
+            formatRupiah(t.total),
+            formatRupiah(t.paidNow ?? t.total),
+            formatRupiah(mod),
+            formatRupiah(unt),
+            formatRupiah(t.remainingDue || 0),
+            getPayStatusLabel(t)
+          ],
+          colColors: { 6: [0.71, 0.33, 0.04], 7: unt >= 0 ? [0.02, 0.47, 0.34] : [0.72, 0.11, 0.11] }
+        };
+      });
+      if (m.trx.length) {
+        trxRows.push({
+          cells: ['', '', '', 'TOTAL TRANSAKSI', formatRupiah(m.totalTagihan), formatRupiah(m.kasMasuk), formatRupiah(sumTrxModal), formatRupiah(sumTrxUntung), formatRupiah(m.piutang), ''],
+          bold: true,
+          fill: [0.94, 0.96, 0.98],
+          colColors: { 6: [0.71, 0.33, 0.04], 7: sumTrxUntung >= 0 ? [0.02, 0.47, 0.34] : [0.72, 0.11, 0.11] }
+        });
+      }
+      doc.table([
+        { title: 'No', w: 0.04, align: 'center' },
+        { title: 'Nota & Tanggal', w: 0.14 },
+        { title: 'Pelanggan', w: 0.10 },
+        { title: 'Item Ringkas', w: 0.20 },
+        { title: 'Tagihan', w: 0.095, align: 'right' },
+        { title: 'Terbayar', w: 0.095, align: 'right' },
+        { title: 'Modal', w: 0.095, align: 'right' },
+        { title: 'Keuntungan', w: 0.095, align: 'right' },
+        { title: 'Sisa DP', w: 0.07, align: 'right' },
+        { title: 'Status', w: 0.07 }
+      ], trxRows, { size: 8 });
+
+      doc.heading('C. RINCIAN PENGELUARAN & PEMASUKAN BULAN TERPILIH');
+      doc.subheading('1. Rincian Pemasukan, Modal & Keuntungan per Item (Dari Data Transaksi)');
+      const sumItemModal = itemRows.reduce((s, r) => s + r.modalIt, 0);
+      const sumItemJual = itemRows.reduce((s, r) => s + r.jualIt, 0);
+      const sumItemUntung = itemRows.reduce((s, r) => s + r.untungIt, 0);
+      const pdfItemRows = itemRows.map((r, i) => ({
+        cells: [
+          String(i + 1),
+          `${r.id}\n${r.customer} • ${r.dateTime}`,
+          r.name,
+          formatRupiah(r.modalIt),
+          formatRupiah(r.jualIt),
+          formatRupiah(r.untungIt),
+          r.ket
+        ],
+        colColors: { 3: [0.71, 0.33, 0.04], 5: r.untungIt >= 0 ? [0.02, 0.47, 0.34] : [0.72, 0.11, 0.11] }
+      }));
+      if (itemRows.length) {
+        pdfItemRows.push({
+          cells: ['', '', 'TOTAL ITEM TERJUAL', formatRupiah(sumItemModal), formatRupiah(sumItemJual), formatRupiah(sumItemUntung), ''],
+          bold: true,
+          fill: [0.94, 0.96, 0.98],
+          colColors: { 3: [0.71, 0.33, 0.04], 5: sumItemUntung >= 0 ? [0.02, 0.47, 0.34] : [0.72, 0.11, 0.11] }
+        });
+      }
+      doc.table([
+        { title: 'No', w: 0.04, align: 'center' },
+        { title: 'Nota & Pelanggan', w: 0.21 },
+        { title: 'Produk / Item', w: 0.27 },
+        { title: 'Modal (Keluar)', w: 0.12, align: 'right' },
+        { title: 'Jual (Masuk)', w: 0.12, align: 'right' },
+        { title: 'Keuntungan', w: 0.12, align: 'right' },
+        { title: 'Keterangan', w: 0.12 }
+      ], pdfItemRows, { size: 8, emptyText: 'Belum ada rincian item transaksi pada periode ini.' });
+
+      doc.subheading('2. Rincian Pengeluaran Operasional');
       const expRows = m.exps.map((e, i) => [String(i+1), fmtIdDate(String(e.date).slice(0,10)), e.category||'-', e.name||'-', formatRupiah(e.amount)]);
       if (m.adminWorkCost > 0) expRows.push([String(expRows.length+1), periodTxt, 'Produksi Rekanan', 'Akumulasi Modal Produk (Kerjakan di Rekanan)', formatRupiah(m.adminWorkCost)]);
-      if (expRows.length) expRows.push({ cells: ['', '', '', 'TOTAL PENGELUARAN', formatRupiah(m.totalExp)], bold: true, fill: [0.99, 0.94, 0.94] });
+      if (expRows.length) expRows.push({ cells: ['', '', '', 'TOTAL PENGELUARAN OPERASIONAL', formatRupiah(m.totalExp)], bold: true, fill: [0.99, 0.94, 0.94], colColors: { 3: [0.62,0.07,0.22], 4: [0.62,0.07,0.22] } });
       doc.table([
-        { title: 'No', w: 0.05, align: 'center' }, { title: 'Tanggal', w: 0.16 }, { title: 'Kategori', w: 0.22 },
-        { title: 'Uraian', w: 0.40 }, { title: 'Nominal', w: 0.17, align: 'right' }
-      ], expRows, { size: 7.8 });
+        { title: 'No', w: 0.04, align: 'center' },
+        { title: 'Tanggal', w: 0.16 },
+        { title: 'Kategori', w: 0.22 },
+        { title: 'Uraian', w: 0.42 },
+        { title: 'Nominal', w: 0.16, align: 'right' }
+      ], expRows, { size: 8, emptyText: 'Belum ada pengeluaran operasional pada periode ini.' });
 
-      doc.ensure(90); doc.y += 14;
+      doc.ensure(82); doc.y += 12;
       const bName = document.getElementById('pdf-sign-bendahara')?.value.trim() || 'Bendahara';
       const oName = document.getElementById('pdf-sign-owner')?.value.trim() || 'Owner';
-      const c1 = doc.W - doc.M - 240, c2 = doc.W - doc.M - 80;
-      doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')}`, doc.M, doc.y + 8, { size: 8, color: [0.4, 0.4, 0.4] });
-      doc.text('Mengetahui,', c1, doc.y + 8, { size: 8.5, align: 'center' });
-      doc.text('Mengetahui,', c2, doc.y + 8, { size: 8.5, align: 'center' });
-      doc.line(c1 - 55, doc.y + 52, c1 + 55, doc.y + 52, 0.6);
-      doc.line(c2 - 55, doc.y + 52, c2 + 55, doc.y + 52, 0.6);
-      doc.text(bName, c1, doc.y + 64, { size: 8.5, bold: true, align: 'center' });
-      doc.text(oName, c2, doc.y + 64, { size: 8.5, bold: true, align: 'center' });
+      const c1 = doc.W - doc.M - 240, c2 = doc.W - doc.M - 75;
+      doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')}`, doc.M, doc.y + 8, { size: 8.5, color: [0.4, 0.45, 0.52] });
+      doc.text('Mengetahui,', c1, doc.y + 8, { size: 9, align: 'center' });
+      doc.text('Mengetahui,', c2, doc.y + 8, { size: 9, align: 'center' });
+      doc.line(c1 - 60, doc.y + 52, c1 + 60, doc.y + 52, 0.7);
+      doc.line(c2 - 60, doc.y + 52, c2 + 60, doc.y + 52, 0.7);
+      doc.text(bName, c1, doc.y + 65, { size: 9, bold: true, align: 'center' });
+      doc.text(oName, c2, doc.y + 65, { size: 9, bold: true, align: 'center' });
 
-      const bytes = doc.build(`${state.store.name} • Laporan F4 • ${periodTxt}`);
+      const bytes = doc.build(`${state.store.name} • Laporan ${periodTxt}`);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      a.download = `Laporan_F4_${from}_sd_${to}.pdf`; a.click();
-      showToast('Laporan PDF (F4) berhasil diunduh!', 'success');
+      a.download = `Laporan_F4_Landscape_${from}_sd_${to}.pdf`; a.click();
+      showToast('Laporan PDF (F4 Landscape) berhasil diunduh!', 'success');
     }
 
     function exportBackupXls() {
